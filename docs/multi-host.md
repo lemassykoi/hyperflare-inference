@@ -43,12 +43,11 @@ needs only Flare, the driver, and the core.
   collectives use RoCEnante over the Sparks' ConnectX-7 ports.
 - Free GPU memory and disk space on each selected node. Spark shares host and
   GPU memory; see [DGX Spark preparation](model-preparation.md#dgx-spark).
-  A cold peer stages payload containers whole, because they are immutable
-  content-addressed objects, so for a packed single-file core each fetching host
-  needs free space in its model cache for the primary's full size, not only that
-  rank's share. Place a complete copy on each host and launch it from its own
-  path, or publish the core in directory form, so a peer reuses verified files
-  and opens no payload connections.
+  A peer with an empty cache needs space for the full primary file of a packed
+  single-file payload core. For a payload core in directory form, the peer needs
+  space for the primary and the complete companion files required by its rank.
+  A manually launched peer can use a complete local copy for its rank and skip
+  downloading the core.
 
 Linux aarch64 builds include RoCE transport by default. To enable it on Linux
 x86_64, install the libibverbs development package and build with
@@ -161,9 +160,11 @@ on rank zero selects 1..64 TCP streams per peer, default 8, across available CX7
 rails. A peer with a complete local rank copy can supply its core path;
 Flare verifies that its export matches rank zero's.
 
-Received files contain only the rank's required ranges. Flare verifies their
-stored data, reuses verified cache entries, and keeps relays alive until every
-rank has finished receiving. `--core-cache PATH` selects a receiver's cache
+For a payload core, Flare receives the whole primary and any companion files
+required by the rank. For a legacy core without a payload layout, the receiver
+fetches the byte ranges required by the rank. Flare verifies the stored data,
+reuses verified cache entries, and keeps relays alive until every rank has
+finished receiving. `--core-cache PATH` selects a receiver's cache
 root; `--model-cache` and `--package-cache` are accepted aliases.
 The default is `paths.core_cache`, otherwise `~/.cache/flare/cores`; when
 `cores` is absent and `~/.cache/flare/packages` exists, `packages` is used.
@@ -282,12 +283,11 @@ flare orbit run ORG/MODEL --revision gb10
 ```
 
 Replace `ORG/MODEL` with the core repository. If the revision contains several
-primary files, select the multi-host core with `--filename FILE`. `gb10` selects the Spark hardware revision even from
-a controller without a GPU. Without an explicit revision, Orbit infers one
-from available candidate GPUs and refuses ambiguous mixed hardware. Hardware
-revisions exist only where the publisher created those refs: a repository
-published on a single branch resolves with `--revision` naming that branch, and a
-missing ref is reported as an HTTP 404 that names neither repository nor ref.
+primary files, select the multi-host core with `--filename FILE`. `gb10` selects
+the Spark hardware revision even from a controller without a GPU. Without an
+explicit revision, Orbit infers one from available candidate GPUs and refuses
+ambiguous mixed hardware. If the publisher uses only a single branch, pass
+that branch name to `--revision`.
 `--filename` and `--offline` apply on the downloading node, which uses its own
 configured model cache and download transport cache; the controller's
 `--cache-dir` and `--core-cache` paths are not sent. `--token-file`

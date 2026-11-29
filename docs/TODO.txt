@@ -1,3 +1,7 @@
+[ ] Include the model repository and requested revision in the error from
+    `flare orbit run ORG/MODEL --revision REVISION` when the upstream returns
+    HTTP 404. Verify the diagnostic with a published core and an absent revision.
+
 [ ] Fix native TP4 shutdown reporting "free(): double free detected in tcache 2"
     after server drain with Inkling 2 cores. Reproduces with compiled and
     uncompiled graphs; preserve the successful request drain and GPU release.
